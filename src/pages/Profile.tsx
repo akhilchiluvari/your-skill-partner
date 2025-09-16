@@ -4,7 +4,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Calendar, Edit, Trash2, BookOpen, Lightbulb } from "lucide-react";
+import { Plus, Calendar, Edit, Trash2, BookOpen, Lightbulb, Coins, TrendingUp, TrendingDown } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import AddSkillDialog from "@/components/AddSkillDialog";
 
@@ -21,11 +21,15 @@ const Profile = () => {
   const [loading, setLoading] = useState(true);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [userInfo, setUserInfo] = useState<any>(null);
+  const [userCredits, setUserCredits] = useState(0);
+  const [creditTransactions, setCreditTransactions] = useState<any[]>([]);
   const { toast } = useToast();
 
   useEffect(() => {
     fetchUserSkills();
     fetchUserInfo();
+    fetchUserCredits();
+    fetchCreditTransactions();
   }, []);
 
   const fetchUserInfo = async () => {
@@ -86,6 +90,43 @@ const Profile = () => {
     }
   };
 
+  const fetchUserCredits = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('credits')
+        .eq('user_id', user.id)
+        .single();
+
+      if (error) throw error;
+      setUserCredits(data?.credits || 0);
+    } catch (error: any) {
+      console.error('Error fetching user credits:', error);
+    }
+  };
+
+  const fetchCreditTransactions = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await supabase
+        .from('credit_transactions')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (error) throw error;
+      setCreditTransactions(data || []);
+    } catch (error: any) {
+      console.error('Error fetching credit transactions:', error);
+    }
+  };
+
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString();
   };
@@ -115,11 +156,70 @@ const Profile = () => {
             <p className="text-muted-foreground">
               Welcome back, {userInfo?.user_metadata?.full_name || userInfo?.email}
             </p>
+            <div className="flex items-center gap-2 mt-2">
+              <Coins className="h-4 w-4 text-primary" />
+              <span className="text-lg font-semibold">{userCredits} credits</span>
+              <Badge variant="outline">
+                Earn credits by teaching!
+              </Badge>
+            </div>
           </div>
           <Button onClick={() => setShowAddDialog(true)} className="shadow-primary">
             <Plus className="h-4 w-4 mr-2" />
             Add Skill
           </Button>
+        </div>
+
+        {/* Credits & Transactions Section */}
+        <div className="grid md:grid-cols-2 gap-6 mb-8">
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Coins className="h-5 w-5 text-primary" />
+                Credit Balance
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold text-primary mb-2">{userCredits}</div>
+              <p className="text-sm text-muted-foreground">
+                Each credit = 1 minute of teaching
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5" />
+                Recent Transactions
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {creditTransactions.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No transactions yet</p>
+                ) : (
+                  creditTransactions.slice(0, 5).map((transaction) => (
+                    <div key={transaction.id} className="flex items-center justify-between py-1">
+                      <div className="flex items-center gap-2">
+                        {transaction.amount > 0 ? (
+                          <TrendingUp className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <TrendingDown className="h-4 w-4 text-red-500" />
+                        )}
+                        <span className="text-sm">{transaction.transaction_type}</span>
+                      </div>
+                      <span className={`text-sm font-medium ${
+                        transaction.amount > 0 ? 'text-green-600' : 'text-red-600'
+                      }`}>
+                        {transaction.amount > 0 ? '+' : ''}{transaction.amount}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {skills.length === 0 ? (

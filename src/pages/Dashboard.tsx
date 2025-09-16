@@ -4,9 +4,10 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, BookOpen, Lightbulb, Calendar } from "lucide-react";
+import { Plus, BookOpen, Lightbulb, Calendar, Coins, Video } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import AddSkillDialog from "@/components/AddSkillDialog";
+import BookMeetingDialog from "@/components/BookMeetingDialog";
 
 interface Skill {
   id: string;
@@ -24,10 +25,15 @@ const Dashboard = () => {
   const [skills, setSkills] = useState<Skill[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [showBookDialog, setShowBookDialog] = useState(false);
+  const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
+  const [userCredits, setUserCredits] = useState(0);
+  const [currentUser, setCurrentUser] = useState<any>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     fetchSkills();
+    fetchUserCredits();
   }, []);
 
   const fetchSkills = async () => {
@@ -53,6 +59,39 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchUserCredits = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      setCurrentUser(user);
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('credits')
+        .eq('user_id', user.id)
+        .single();
+
+      if (error) throw error;
+      setUserCredits(data?.credits || 0);
+    } catch (error: any) {
+      console.error('Error fetching user credits:', error);
+    }
+  };
+
+  const handleBookMeeting = (skill: Skill) => {
+    if (!currentUser) {
+      toast({
+        title: "Authentication required",
+        description: "Please log in to book meetings",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSelectedSkill(skill);
+    setShowBookDialog(true);
   };
 
   const learners = skills.filter(skill => skill.skill_type === 'learn');
@@ -85,6 +124,15 @@ const Dashboard = () => {
           <div>
             <h1 className="text-3xl font-bold">Dashboard</h1>
             <p className="text-muted-foreground">Discover skills and connect with learners</p>
+            {currentUser && (
+              <div className="flex items-center gap-2 mt-2">
+                <Coins className="h-4 w-4 text-primary" />
+                <span className="text-sm font-medium">{userCredits} credits</span>
+                <Badge variant="outline">
+                  1 credit = 1 min teaching
+                </Badge>
+              </div>
+            )}
           </div>
           <Button onClick={() => setShowAddDialog(true)} className="shadow-primary">
             <Plus className="h-4 w-4 mr-2" />
@@ -170,17 +218,29 @@ const Dashboard = () => {
                       </div>
                     </CardHeader>
                     <CardContent className="pt-0">
-                      <div className="space-y-2">
-                        <p className="text-sm text-muted-foreground">
-                          <strong>Tutor:</strong> {skill.profiles?.full_name}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          <strong>Availability:</strong> {skill.availability}
-                        </p>
-                        <div className="flex items-center text-xs text-muted-foreground">
-                          <Calendar className="h-4 w-4 mr-1" />
-                          Posted {formatDate(skill.created_at)}
+                      <div className="space-y-3">
+                        <div className="space-y-2">
+                          <p className="text-sm text-muted-foreground">
+                            <strong>Tutor:</strong> {skill.profiles?.full_name}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            <strong>Availability:</strong> {skill.availability}
+                          </p>
+                          <div className="flex items-center text-xs text-muted-foreground">
+                            <Calendar className="h-4 w-4 mr-1" />
+                            Posted {formatDate(skill.created_at)}
+                          </div>
                         </div>
+                        {currentUser && skill.user_id !== currentUser.id && (
+                          <Button 
+                            onClick={() => handleBookMeeting(skill)}
+                            className="w-full mt-3"
+                            size="sm"
+                          >
+                            <Video className="h-4 w-4 mr-2" />
+                            Book Learning Session
+                          </Button>
+                        )}
                       </div>
                     </CardContent>
                   </Card>
@@ -196,6 +256,19 @@ const Dashboard = () => {
         onOpenChange={setShowAddDialog}
         onSkillAdded={fetchSkills}
       />
+
+      {selectedSkill && (
+        <BookMeetingDialog
+          open={showBookDialog}
+          onOpenChange={setShowBookDialog}
+          onMeetingBooked={() => {
+            fetchUserCredits();
+            setShowBookDialog(false);
+          }}
+          skill={selectedSkill}
+          userCredits={userCredits}
+        />
+      )}
     </div>
   );
 };
