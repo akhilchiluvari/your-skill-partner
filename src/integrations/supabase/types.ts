@@ -14,7 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      skills: {
+        Row: {
+          availability: string
+          created_at: string
+          id: string
+          skill_name: string
+          skill_type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          availability: string
+          created_at?: string
+          id?: string
+          skill_name: string
+          skill_type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          availability?: string
+          created_at?: string
+          id?: string
+          skill_name?: string
+          skill_type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
