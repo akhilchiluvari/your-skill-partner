@@ -54,7 +54,7 @@ const Profile = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setSkills(data || []);
+      setSkills(data as Skill[] || []);
     } catch (error: any) {
       toast({
         title: "Error loading your skills",

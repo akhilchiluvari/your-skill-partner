@@ -38,18 +38,32 @@ const Dashboard = () => {
 
   const fetchSkills = async () => {
     try {
-      const { data, error } = await supabase
+      // First get skills
+      const { data: skillsData, error: skillsError } = await supabase
         .from('skills')
-        .select(`
-          *,
-          profiles (
-            full_name
-          )
-        `)
+        .select('*')
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
-      setSkills(data || []);
+      if (skillsError) throw skillsError;
+
+      // Then get profiles for each skill
+      const skillsWithProfiles = await Promise.all(
+        (skillsData || []).map(async (skill) => {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('full_name')
+            .eq('user_id', skill.user_id)
+            .single();
+
+          return {
+            ...skill,
+            skill_type: skill.skill_type as 'learn' | 'teach',
+            profiles: profile || { full_name: 'Unknown User' }
+          };
+        })
+      );
+
+      setSkills(skillsWithProfiles);
     } catch (error: any) {
       toast({
         title: "Error loading skills",

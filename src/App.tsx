@@ -10,6 +10,8 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
+import Meetings from "./pages/Meetings";
+import MeetingRoom from "./components/MeetingRoom";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -69,6 +71,16 @@ const App = () => (
           <Route path="/profile" element={
             <ProtectedRoute>
               <Profile />
+            </ProtectedRoute>
+          } />
+          <Route path="/meetings" element={
+            <ProtectedRoute>
+              <Meetings />
+            </ProtectedRoute>
+          } />
+          <Route path="/meeting/:meetingId" element={
+            <ProtectedRoute>
+              <MeetingRoom />
             </ProtectedRoute>
           } />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

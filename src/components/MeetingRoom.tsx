@@ -4,11 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowLeft, Users, Clock } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-
-interface MeetingRoomProps {
-  meetingId: string;
-}
+import { useNavigate, useParams } from "react-router-dom";
 
 interface Meeting {
   id: string;
@@ -27,7 +23,8 @@ interface Meeting {
   };
 }
 
-const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
+const MeetingRoom = () => {
+  const { meetingId } = useParams<{ meetingId: string }>();
   const [meeting, setMeeting] = useState<Meeting | null>(null);
   const [loading, setLoading] = useState(true);
   const [isTeacher, setIsTeacher] = useState(false);
@@ -36,33 +33,61 @@ const MeetingRoom = ({ meetingId }: MeetingRoomProps) => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetchMeeting();
+    if (meetingId) {
+      fetchMeeting();
+    }
   }, [meetingId]);
 
   const fetchMeeting = async () => {
+    if (!meetingId) return;
+    
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data, error } = await supabase
+      // Get meeting data
+      const { data: meetingData, error: meetingError } = await supabase
         .from('meetings')
-        .select(`
-          *,
-          skills (skill_name),
-          teacher_profile:profiles!meetings_teacher_id_fkey (full_name),
-          learner_profile:profiles!meetings_learner_id_fkey (full_name)
-        `)
+        .select('*')
         .eq('id', meetingId)
         .single();
 
-      if (error) throw error;
+      if (meetingError) throw meetingError;
 
-      setMeeting(data);
-      setIsTeacher(data.teacher_id === user.id);
+      // Get skill data
+      const { data: skillData } = await supabase
+        .from('skills')
+        .select('skill_name')
+        .eq('id', meetingData.skill_id)
+        .single();
+
+      // Get teacher profile
+      const { data: teacherProfile } = await supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('user_id', meetingData.teacher_id)
+        .single();
+
+      // Get learner profile  
+      const { data: learnerProfile } = await supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('user_id', meetingData.learner_id)
+        .single();
+
+      const meeting = {
+        ...meetingData,
+        skills: skillData || { skill_name: 'Unknown Skill' },
+        teacher_profile: teacherProfile || { full_name: 'Unknown Teacher' },
+        learner_profile: learnerProfile || { full_name: 'Unknown Learner' }
+      };
+
+      setMeeting(meeting);
+      setIsTeacher(meetingData.teacher_id === user.id);
       
       // Initialize Jitsi Meet
-      if (data.meeting_url) {
-        initializeJitsi(data.meeting_url, data.skills.skill_name, user);
+      if (meetingData.meeting_url) {
+        initializeJitsi(meetingData.meeting_url, meeting.skills.skill_name, user);
       }
     } catch (error: any) {
       toast({
