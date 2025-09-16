@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { GraduationCap, User, Home, LayoutDashboard, LogOut, Calendar } from "lucide-react";
+import NotificationBell from "./NotificationBell";
 
 const Navigation = () => {
   const navigate = useNavigate();
@@ -85,6 +86,8 @@ const Navigation = () => {
                 Meetings
               </Link>
             </Button>
+
+            <NotificationBell />
 
             <Button
               variant="ghost"

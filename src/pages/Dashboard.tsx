@@ -4,10 +4,11 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, BookOpen, Lightbulb, Calendar, Coins, Video } from "lucide-react";
+import { Plus, BookOpen, Lightbulb, Calendar, Coins, Video, MessageSquare } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import AddSkillDialog from "@/components/AddSkillDialog";
 import BookMeetingDialog from "@/components/BookMeetingDialog";
+import SendMeetingRequestDialog from "@/components/SendMeetingRequestDialog";
 
 interface Skill {
   id: string;
@@ -26,7 +27,9 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showBookDialog, setShowBookDialog] = useState(false);
+  const [showRequestDialog, setShowRequestDialog] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
+  const [selectedLearnerSkill, setSelectedLearnerSkill] = useState<Skill | null>(null);
   const [userCredits, setUserCredits] = useState(0);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const { toast } = useToast();
@@ -106,6 +109,19 @@ const Dashboard = () => {
     }
     setSelectedSkill(skill);
     setShowBookDialog(true);
+  };
+
+  const handleSendMeetingRequest = (learnerSkill: Skill) => {
+    if (!currentUser) {
+      toast({
+        title: "Authentication required",
+        description: "Please log in to send meeting requests",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSelectedLearnerSkill(learnerSkill);
+    setShowRequestDialog(true);
   };
 
   const learners = skills.filter(skill => skill.skill_type === 'learn');
@@ -196,6 +212,17 @@ const Dashboard = () => {
                           Posted {formatDate(skill.created_at)}
                         </div>
                       </div>
+                      {currentUser && skill.user_id !== currentUser.id && (
+                        <Button 
+                          onClick={() => handleSendMeetingRequest(skill)}
+                          className="w-full mt-3"
+                          size="sm"
+                          variant="outline"
+                        >
+                          <MessageSquare className="h-4 w-4 mr-2" />
+                          Offer to Teach
+                        </Button>
+                      )}
                     </CardContent>
                   </Card>
                 ))
@@ -281,6 +308,14 @@ const Dashboard = () => {
           }}
           skill={selectedSkill}
           userCredits={userCredits}
+        />
+      )}
+
+      {selectedLearnerSkill && (
+        <SendMeetingRequestDialog
+          open={showRequestDialog}
+          onOpenChange={setShowRequestDialog}
+          learnerSkill={selectedLearnerSkill}
         />
       )}
     </div>
