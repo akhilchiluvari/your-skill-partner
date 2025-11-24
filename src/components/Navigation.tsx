@@ -2,7 +2,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { GraduationCap, User, Home, LayoutDashboard, LogOut, Calendar } from "lucide-react";
+import { GraduationCap, User, Home, LayoutDashboard, LogOut, Calendar, Users } from "lucide-react";
 import NotificationBell from "./NotificationBell";
 
 const Navigation = () => {
@@ -84,6 +84,17 @@ const Navigation = () => {
               <Link to="/meetings">
                 <Calendar className="h-4 w-4 mr-2" />
                 Meetings
+              </Link>
+            </Button>
+
+            <Button
+              variant={isActive("/community") ? "default" : "ghost"}
+              size="sm"
+              asChild
+            >
+              <Link to="/community">
+                <Users className="h-4 w-4 mr-2" />
+                Community
               </Link>
             </Button>
 

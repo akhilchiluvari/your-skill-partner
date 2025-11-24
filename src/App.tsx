@@ -11,6 +11,7 @@ import Signup from "./pages/Signup";
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
 import Meetings from "./pages/Meetings";
+import Community from "./pages/Community";
 import MeetingRoom from "./components/MeetingRoom";
 import NotFound from "./pages/NotFound";
 
@@ -76,6 +77,11 @@ const App = () => (
           <Route path="/meetings" element={
             <ProtectedRoute>
               <Meetings />
+            </ProtectedRoute>
+          } />
+          <Route path="/community" element={
+            <ProtectedRoute>
+              <Community />
             </ProtectedRoute>
           } />
           <Route path="/meeting/:meetingId" element={
