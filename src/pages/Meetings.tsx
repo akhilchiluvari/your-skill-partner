@@ -93,13 +93,13 @@ const Meetings = () => {
     return new Date(dateString).toLocaleString();
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusBadgeVariant = (status: string) => {
     switch (status) {
-      case 'scheduled': return 'bg-blue-100 text-blue-800';
-      case 'in_progress': return 'bg-green-100 text-green-800';
-      case 'completed': return 'bg-gray-100 text-gray-800';
-      case 'cancelled': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'scheduled': return 'default';
+      case 'in_progress': return 'default';
+      case 'completed': return 'secondary';
+      case 'cancelled': return 'destructive';
+      default: return 'outline';
     }
   };
 
@@ -162,7 +162,7 @@ const Meetings = () => {
                         <div>
                           <CardTitle className="text-xl">{meeting.skill_name}</CardTitle>
                           <div className="flex items-center gap-2 mt-1">
-                            <Badge className={getStatusColor(meeting.status)}>
+                            <Badge variant={getStatusBadgeVariant(meeting.status)}>
                               {meeting.status}
                             </Badge>
                             <Badge variant="outline">
@@ -234,7 +234,7 @@ const Meetings = () => {
                           </p>
                         </div>
                         <div className="text-right">
-                          <Badge className={getStatusColor(meeting.status)}>
+                          <Badge variant={getStatusBadgeVariant(meeting.status)}>
                             {meeting.status}
                           </Badge>
                           <p className="text-xs text-muted-foreground mt-1">

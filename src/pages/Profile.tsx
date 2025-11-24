@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Plus, Calendar, Edit, Trash2, BookOpen, Lightbulb, Coins, TrendingUp, TrendingDown } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import AddSkillDialog from "@/components/AddSkillDialog";
+import EditSkillDialog from "@/components/EditSkillDialog";
 
 interface Skill {
   id: string;
@@ -20,6 +21,8 @@ const Profile = () => {
   const [skills, setSkills] = useState<Skill[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
   const [userInfo, setUserInfo] = useState<any>(null);
   const [userCredits, setUserCredits] = useState(0);
   const [creditTransactions, setCreditTransactions] = useState<any[]>([]);
@@ -258,10 +261,17 @@ const Profile = () => {
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <Button variant="ghost" size="sm">
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => {
+                          setSelectedSkill(skill);
+                          setShowEditDialog(true);
+                        }}
+                      >
                         <Edit className="h-4 w-4" />
                       </Button>
-                      <Button 
+                      <Button
                         variant="ghost" 
                         size="sm"
                         onClick={() => handleDeleteSkill(skill.id)}
@@ -294,6 +304,13 @@ const Profile = () => {
         open={showAddDialog} 
         onOpenChange={setShowAddDialog}
         onSkillAdded={fetchUserSkills}
+      />
+
+      <EditSkillDialog
+        open={showEditDialog}
+        onOpenChange={setShowEditDialog}
+        onSkillUpdated={fetchUserSkills}
+        skill={selectedSkill}
       />
     </div>
   );
